@@ -1,0 +1,48 @@
+# CLAUDE.md — MidiKeyPrinter (DAW) 작업 지침
+
+이 프로젝트에서 Claude가 따라야 할 지침이다. 전역 `~/.claude/CLAUDE.md`보다 이 파일이 우선한다.
+
+## 프로젝트 개요
+
+- 마스터 키보드 MIDI 입력을 받아 소리를 내는 나만의 미니 DAW/샘플러.
+- 최종 목표와 단계별 계획은 `ROADMAP.md` 참조. 현재 1단계(건반 입력을 터미널에 출력).
+- GitHub: https://github.com/sunwoong-dev/DAW.git
+
+## 개발 환경
+
+- **편집은 Windows(PowerShell)**, **빌드/실행은 Mac**에서 한다.
+- CoreMIDI, AVFoundation은 Apple 전용이라 Windows에서는 컴파일/실행/테스트가 불가능하다.
+  Windows에서는 코드 작성·구조 설계·문서화까지만 하고, 실행 확인은 Mac 몫으로 남긴다.
+- Swift Package Manager(SPM) 프로젝트다. Mac에서 `swift build`, `swift run`, `swift test`.
+- Mac에서 Xcode로 열 때는 `Package.swift`를 File > Open으로 연다.
+
+## 응답 스타일
+
+- 모든 자연어 출력은 한국어.
+- 사용자는 MIDI/오디오/DAW 도메인을 배워가는 중이다. 새 개념(MIDI 메시지, 샘플링, 피치
+  시프트 등)은 원리부터 짚어 설명하고, 코드만 던지지 않는다.
+- 불확실하면 단정하지 말고 근거와 함께 설명한다. 특히 "이 기기에서만 그렇다" 같은
+  표준/비표준 구분을 분명히 한다.
+
+## 코딩 규칙
+
+- 기존 코드의 스타일(한국어 주석, 명명, 들여쓰기)을 그대로 따른다.
+- 새 기능은 한 파일에 몰아넣지 말고 역할별로 파일을 나눈다
+  (예: MIDI 파싱, MIDI 입력, 오디오 엔진 분리).
+- 순수 로직(예: MIDI 바이트 파싱, 피치 계산)은 부수효과에서 떼어내 `swift test`로
+  검증 가능하게 짠다. Mac 없이도 Windows에서 로직 검증이 되도록.
+- 매직 넘버(status 바이트 0x90 등)는 의미를 주석이나 상수로 남긴다.
+
+## 알려진 이슈 (2단계 진입 전 정리 대상)
+
+- `parseMIDIBytes`가 패킷의 첫 3바이트만 읽어, 한 패킷에 여러 MIDI 메시지가 담기면
+  뒤 메시지를 버린다. 진짜 동시 화음/빠른 연주에서 노트가 누락될 수 있다.
+- running status(status 바이트 생략) 미처리.
+
+## Git 워크플로
+
+- 커밋 메시지·PR 설명은 한국어, UTF-8 인코딩 확인.
+- 커밋 메시지는 `type: 설명` 형식(feat/fix/docs/refactor 등).
+- push, force-push, 원격 브랜치 삭제 등 되돌리기 어려운 작업은 실행 전 확인받는다.
+- 사용자가 명령어를 직접 실행하는 경우가 많으니, 요청 시 명령어를 알려주고
+  Claude가 임의로 실행하지 않는다.
