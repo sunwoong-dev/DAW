@@ -6,9 +6,9 @@ import MIDICore
 func describe(_ message: MIDIMessage) -> String {
     switch message {
     case let .noteOn(channel, note, velocity):
-        return "Note ON  - channel: \(channel + 1), note: \(note), velocity: \(velocity)"
+        return "Note ON  - channel: \(channel + 1), note: \(note) (\(noteName(for: note))), velocity: \(velocity)"
     case let .noteOff(channel, note, _):
-        return "Note OFF - channel: \(channel + 1), note: \(note)"
+        return "Note OFF - channel: \(channel + 1), note: \(note) (\(noteName(for: note)))"
     case let .controlChange(channel, controller, value):
         return "Control Change - channel: \(channel + 1), controller: \(controller), value: \(value)"
     case let .programChange(channel, program):

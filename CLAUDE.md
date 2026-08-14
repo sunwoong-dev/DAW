@@ -33,11 +33,22 @@
   검증 가능하게 짠다. Mac 없이도 Windows에서 로직 검증이 되도록.
 - 매직 넘버(status 바이트 0x90 등)는 의미를 주석이나 상수로 남긴다.
 
-## 알려진 이슈 (2단계 진입 전 정리 대상)
+## 코드 구조 (현재)
 
-- `parseMIDIBytes`가 패킷의 첫 3바이트만 읽어, 한 패킷에 여러 MIDI 메시지가 담기면
-  뒤 메시지를 버린다. 진짜 동시 화음/빠른 연주에서 노트가 누락될 수 있다.
-- running status(status 바이트 생략) 미처리.
+- `Sources/MIDICore/` — 순수 로직 타깃(Apple 의존 없음, `swift test` 대상):
+  `MIDIMessage`(메시지 타입), `parseMIDIMessages`(파서), `noteName`(음이름),
+  `GMInstrument`(GM 악기 카탈로그).
+- `Sources/MidiKeyPrinter/` — 실행 파일: `MIDIListener`(CoreMIDI 입력),
+  `Synth`(AVAudioEngine + Sampler 발음), `main`(배선·출력).
+- `Tests/MIDICoreTests/` — 순수 로직 테스트.
+
+## 진행 현황
+
+- 1단계(파서 정리: 화음/running status 수정, 순수 분리, 테스트)와
+  2단계(피아노 발음)는 코드 작성 완료. **Mac `swift build`/`swift test`/`swift run`
+  검증은 아직 안 됨.** 실행 확인은 Mac에서 한다.
+- 3~6단계는 `GMInstrument` + `Synth.loadInstrument`로 GM program을 바꿔 악기를 교체하는
+  구조로 진행 중. 자세한 내용은 `ROADMAP.md` 참조.
 
 ## Git 워크플로
 

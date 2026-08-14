@@ -16,36 +16,44 @@ final class Synth {
     private static let systemSoundBankPath =
         "/System/Library/Components/CoreAudio.component/Contents/Resources/gs_instruments.dls"
 
-    // General MIDI 멜로딕 악기용 기본 뱅크 번호.
-    // (AudioToolbox의 kAUSampler_DefaultMelodicBankMSB / kAUSampler_DefaultBankLSB 값과 동일)
-    private static let melodicBankMSB: UInt8 = 0x79
+    // 뱅크 번호. (AudioToolbox의 kAUSampler_* 상수 값과 동일)
+    // 멜로딕 악기와 타악(드럼) 악기는 서로 다른 뱅크에서 로드한다.
+    private static let melodicBankMSB: UInt8 = 0x79     // kAUSampler_DefaultMelodicBankMSB
+    private static let percussionBankMSB: UInt8 = 0x78  // kAUSampler_DefaultPercussionBankMSB
     private static let defaultBankLSB: UInt8 = 0x00
-    // General MIDI program 0 = Acoustic Grand Piano.
-    private static let acousticGrandPiano: UInt8 = 0
+
+    /// 드럼(타악) 악기가 로드되면 true. 이때는 입력 건반을 drumMap으로 재배치한다.
+    private var isDrumMode = false
+    /// 입력 건반 → 타악기 배치. 원하는 대로 바꿔 끼울 수 있다.
+    var drumMap = DrumMap.standard
 
     init() {
         engine.attach(sampler)
         engine.connect(sampler, to: engine.mainMixerNode, format: nil)
-        loadPianoSound()
+        loadInstrument(.acousticGrandPiano) // 기본 음색: 피아노
         startEngine()
     }
 
-    /// 내장 사운드뱅크에서 피아노 음색을 로드한다. 실패해도 앱은 계속 돌아간다(기본 사인음).
-    private func loadPianoSound() {
+    /// 내장 사운드뱅크에서 주어진 GM 악기를 로드한다. 실패해도 앱은 계속 돌아간다(기본 음색).
+    /// program 번호만 바꾸면 같은 사운드뱅크로 기타·현악·관악 등 다른 악기를 낼 수 있다.
+    func loadInstrument(_ instrument: GMInstrument) {
         let url = URL(fileURLWithPath: Self.systemSoundBankPath)
         guard FileManager.default.fileExists(atPath: url.path) else {
             print("내장 사운드뱅크를 찾지 못했습니다. 기본 음색으로 소리를 냅니다: \(url.path)")
             return
         }
+        let bankMSB = instrument.usesPercussionBank ? Self.percussionBankMSB : Self.melodicBankMSB
         do {
             try sampler.loadSoundBankInstrument(
                 at: url,
-                program: Self.acousticGrandPiano,
-                bankMSB: Self.melodicBankMSB,
+                program: instrument.program,
+                bankMSB: bankMSB,
                 bankLSB: Self.defaultBankLSB
             )
+            isDrumMode = instrument.usesPercussionBank
+            print("악기 로드: \(instrument.name)")
         } catch {
-            print("사운드뱅크 로드 실패, 기본 음색으로 대체: \(error)")
+            print("악기 로드 실패(\(instrument.name)), 기본 음색으로 대체: \(error)")
         }
     }
 
@@ -55,6 +63,13 @@ final class Synth {
         } catch {
             print("오디오 엔진 시작 실패: \(error)")
         }
+    }
+
+    /// 드럼 모드일 때 입력 건반에 배정된 타악기의 GM note를 돌려준다.
+    /// 드럼 모드가 아니거나 배정 안 된 건반이면 nil.
+    private func drumNote(for inputNote: UInt8) -> UInt8? {
+        guard isDrumMode else { return nil }
+        return drumMap.voice(forKey: inputNote)?.gmNote
     }
 
     /// 여러 메시지를 순서대로 소리로 낸다.
@@ -67,13 +82,20 @@ final class Synth {
     private func handle(_ message: MIDIMessage) {
         switch message {
         case let .noteOn(channel, note, velocity):
-            sampler.startNote(note, withVelocity: velocity, onChannel: channel)
+            let playedNote = drumNote(for: note)
+            // 드럼 모드인데 배정 안 된 건반이면 소리 내지 않는다.
+            guard !isDrumMode || playedNote != nil else { return }
+            sampler.startNote(playedNote ?? note, withVelocity: velocity, onChannel: channel)
         case let .noteOff(channel, note, _):
-            sampler.stopNote(note, onChannel: channel)
+            let playedNote = drumNote(for: note)
+            guard !isDrumMode || playedNote != nil else { return }
+            sampler.stopNote(playedNote ?? note, onChannel: channel)
         case let .controlChange(channel, controller, value):
             sampler.sendController(controller, withValue: value, onChannel: channel)
-        case let .programChange(channel, program):
-            sampler.sendProgramChange(program, onChannel: channel)
+        case let .programChange(_, program):
+            // 키보드의 음색 전환(Program Change) 버튼 → GM 악기 교체.
+            // DLS 사운드뱅크에선 sendProgramChange보다 악기를 다시 로드하는 편이 확실하다.
+            loadInstrument(GMInstrument(program: program))
         case let .pitchBend(channel, value):
             sampler.sendPitchBend(value, onChannel: channel)
         case let .channelAftertouch(channel, pressure):

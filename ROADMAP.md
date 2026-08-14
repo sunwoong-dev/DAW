@@ -67,8 +67,16 @@ MIDI 메시지로 보낸다. 소리를 만드는 것은 전적으로 이 프로�
 - 유료: Native Instruments Kontakt 라이브러리, 로직/스팀버그 사운드팩 등 고품질 대용량 샘플.
 - 직접 만들 필요 없이 완성된 SoundFont/샘플을 로드해 사용하면 된다.
 
-## 알려진 이슈 (2단계 진입 전 정리 대상)
-- `parseMIDIBytes`가 패킷의 첫 3바이트만 읽어, 한 패킷에 여러 MIDI 메시지가 담기면
-  뒤 메시지를 버린다. 진짜 동시 화음/빠른 연주에서 노트가 간헐적으로 누락될 수 있다.
-- running status(status 바이트 생략) 미처리.
-- 파싱 로직이 `MIDIListener`에 붙어 있어 단위 테스트가 어렵다. 순수 함수로 분리 권장.
+## 진행 현황 메모 (코드 작성 완료, Mac 빌드 검증 전)
+
+- **1단계 파서 정리 완료**: 파싱 로직을 순수 `MIDICore` 타깃으로 분리. 한 패킷의 여러
+  메시지 전부 파싱(화음/빠른 연주 누락 해결), running status 처리, SysEx/시스템 메시지
+  건너뛰기. 단위 테스트로 검증(`swift test`).
+- **2단계 피아노 완료**: `Synth`(AVAudioEngine + AVAudioUnitSampler)가 내장 GM
+  사운드뱅크에서 피아노(program 0)를 로드해 발음.
+- **3~6단계 기반 마련**: `GMInstrument` 카탈로그에 기타/베이스/드럼/현악/관악/타악의
+  GM program 번호 정리. `Synth.loadInstrument(_:)`로 program만 바꾸면 같은 사운드뱅크로
+  악기 교체. 키보드의 Program Change 버튼을 누르면 라이브로 악기가 바뀐다.
+  드럼 킷은 타악 뱅크(usesPercussionBank)에서 로드.
+- **미검증**: AVAudioUnitSampler API 시그니처, 내장 사운드뱅크 경로, 프레임워크 링크는
+  Mac `swift build`로 확인 필요.
