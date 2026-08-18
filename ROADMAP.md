@@ -6,30 +6,48 @@ MIDI 메시지로 보낸다. 소리를 만드는 것은 전적으로 이 프로�
 
 ## 단계별 목표
 
-1. **건반 입력을 터미널에 출력** — 현재 단계
-   - CoreMIDI로 입력을 받아 Note On/Off, velocity, channel을 콘솔에 출력.
-   - 구현 위치: `Sources/MidiKeyPrinter/main.swift`
+상태 표시: ✅ 코드 완료 · 🚧 기반은 됐지만 마무리 필요 · ⏳ 착수 전.
+**✅/🚧 전부 Mac 빌드 검증 전이다.** "코드 완료"는 로직상 완료를 뜻하지, 실행 확인은 아니다.
 
-2. **실제 피아노 소리 출력**
-   - `AVAudioEngine` + `AVAudioUnitSampler`로 받은 note/velocity를 발음.
-   - 무료 SoundFont(.sf2) 또는 macOS 내장 신디로 피아노 음색부터 시작.
+1. **건반 입력을 터미널에 출력** — ✅
+   - CoreMIDI로 입력을 받아 Note On/Off, velocity, channel, 음이름을 콘솔에 출력.
+   - 구현 위치: `Sources/MIDICore/`(파서), `Sources/MidiKeyPrinter/MIDIListener.swift`, `main.swift`
 
-3. **밴드 악기 사운드**
-   - 클래식 기타, 일렉 기타, 베이스, 드럼 등.
-   - 음색은 SoundFont/샘플 교체로 확장. 드럼은 건반마다 다른 소리를 배정(드럼 패드 방식).
+2. **실제 피아노 소리 출력** — ✅
+   - `AVAudioEngine` + `AVAudioUnitSampler`가 macOS 내장 GM 사운드뱅크로 발음.
+   - 구현 위치: `Sources/MidiKeyPrinter/Synth.swift`
 
-4. **클래식 현악** — 바이올린, 비올라, 첼로, 콘트라베이스 등
+3. **밴드 악기 사운드** — 🚧
+   - 기타(나일론/스틸/클린/디스토션)·베이스: ✅ `GMInstrument` 카탈로그 + Program Change로
+     라이브 전환 가능.
+   - 드럼: ✅ 타악기 13종 + 건반 배치(`DrumMap`)까지 코드 완료. 소리는 나게 돼 있음.
+   - ⚠️ **TODO — 드럼 모드 진입 트리거 미정.** 지금은 `Synth.loadInstrument(.drumKit)`을
+     코드에서 직접 불러야만 드럼으로 바뀐다. 실제 연주 중 전환할 방법이 없다. 후보:
+     1. 특정 건반/패드 하나를 "드럼 모드 토글"로 예약
+     2. MIDI 채널 10(표준 드럼 채널) — 키보드가 특정 패드를 ch10으로 보내도록 설정
+     3. 어사이너블 CC 버튼
+     → 키보드에 패드/어사이너블 버튼이 있는지에 따라 결정.
 
-5. **관악** — 브라스, 플룻, 클라리넷 등
+4. **클래식 현악** — 🚧 바이올린·비올라·첼로·콘트라베이스가 `GMInstrument` 카탈로그에
+   있음. 3단계와 같은 Program Change 전환 메커니즘을 그대로 쓰므로 **사실상 이미 가능**—
+   카탈로그에 없는 악기도 GM program 번호만 알면 `GMInstrument(program:)`로 즉시 된다.
+   남은 일은 Mac에서 실제 소리 확인뿐.
 
-6. **그 외 타악** — 팀파니, 마림바 등
+5. **관악** — 🚧 4단계와 동일한 상황. 트럼펫·프렌치호른·브라스섹션·클라리넷·플룻 등록됨.
 
-7. **일상 소리 (커스텀 샘플러)**
+6. **그 외 타악(멜로딕)** — 🚧 마림바·실로폰·팀파니 등록됨. (박자 없는 타악=드럼은 3단계 항목.)
+
+7. **일상 소리 (커스텀 샘플러)** — ⏳ 착수 전.
    - 파도, 박수, 말소리 등 임의의 오디오 파일을 악기로 사용.
    - 원리: 샘플을 루트 노트(예: C4)에 얹고, 다른 건반은 재생 속도를 바꿔 피치 이동.
      - 재생 속도 = `2^((누른note - 루트note) / 12)` (12반음 = 1옥타브 = 속도 2배)
    - 구현: `AVAudioUnitSampler`에 파일 로드(쉬움) 또는
      `AVAudioPlayerNode` + rate 계산으로 직접 구현(자유도 높음).
+
+## 나중 계획 (착수 전, 방향만 합의됨)
+
+- **루프 스테이션 방식의 다중 트랙 녹음** — 악기를 하나씩 녹음(레이어링)해서 쌓은 뒤
+  한 번에 재생. "여러 악기 동시 연주"는 실시간 멀티 샘플러가 아니라 이 녹음 방식으로 간다.
 
 ## 기술 배경 메모
 
@@ -67,16 +85,10 @@ MIDI 메시지로 보낸다. 소리를 만드는 것은 전적으로 이 프로�
 - 유료: Native Instruments Kontakt 라이브러리, 로직/스팀버그 사운드팩 등 고품질 대용량 샘플.
 - 직접 만들 필요 없이 완성된 SoundFont/샘플을 로드해 사용하면 된다.
 
-## 진행 현황 메모 (코드 작성 완료, Mac 빌드 검증 전)
+## 미검증 항목 (Mac에서 확인)
 
-- **1단계 파서 정리 완료**: 파싱 로직을 순수 `MIDICore` 타깃으로 분리. 한 패킷의 여러
-  메시지 전부 파싱(화음/빠른 연주 누락 해결), running status 처리, SysEx/시스템 메시지
-  건너뛰기. 단위 테스트로 검증(`swift test`).
-- **2단계 피아노 완료**: `Synth`(AVAudioEngine + AVAudioUnitSampler)가 내장 GM
-  사운드뱅크에서 피아노(program 0)를 로드해 발음.
-- **3~6단계 기반 마련**: `GMInstrument` 카탈로그에 기타/베이스/드럼/현악/관악/타악의
-  GM program 번호 정리. `Synth.loadInstrument(_:)`로 program만 바꾸면 같은 사운드뱅크로
-  악기 교체. 키보드의 Program Change 버튼을 누르면 라이브로 악기가 바뀐다.
-  드럼 킷은 타악 뱅크(usesPercussionBank)에서 로드.
-- **미검증**: AVAudioUnitSampler API 시그니처, 내장 사운드뱅크 경로, 프레임워크 링크는
-  Mac `swift build`로 확인 필요.
+- `AVAudioUnitSampler` API 시그니처(`sendPressure(forKey:)` 등 버전별로 이름이 다를 수 있음)
+- 내장 사운드뱅크 경로(`gs_instruments.dls`) 존재 여부
+- `AVFoundation`/`AudioToolbox` 프레임워크 링크
+- 파서/음이름/드럼 순수 로직은 `swift test`로 코드 자체는 검증됨(33케이스). Mac에서
+  같은 결과가 나오는지만 확인하면 됨.
