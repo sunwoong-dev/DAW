@@ -26,6 +26,15 @@ final class GMInstrumentTests: XCTestCase {
         XCTAssertTrue(GMInstrument.drumKit.usesPercussionBank)
     }
 
+    func testCatalogGroupsCoverAllPresets() {
+        // 카탈로그는 GUI 악기 선택 화면에서 쓰는 전체 목록이다. 그룹이 비어있으면 안 된다.
+        XCTAssertEqual(GMInstrument.catalog.count, 5)
+        let allInstruments = GMInstrument.catalog.flatMap(\.instruments)
+        XCTAssertTrue(allInstruments.contains(.acousticGrandPiano))
+        XCTAssertTrue(allInstruments.contains(.drumKit))
+        XCTAssertTrue(allInstruments.contains(.timpani))
+    }
+
     func testArbitraryProgramInit() {
         // 카탈로그에 없는 번호로 만들면 이름이 자동 생성되고 멜로딕 뱅크를 쓴다.
         let inst = GMInstrument(program: 99)

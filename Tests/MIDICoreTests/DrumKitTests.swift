@@ -28,6 +28,18 @@ final class DrumKitTests: XCTestCase {
         XCTAssertNil(DrumMap.standard.voice(forKey: 61)) // C#4, 배치 안 함
     }
 
+    func testEntriesAreSortedByNote() {
+        let entries = DrumMap.standard.entries
+        XCTAssertEqual(entries.count, 10)
+        XCTAssertEqual(entries.first?.note, 60)
+        XCTAssertEqual(entries.first?.voice, .kick)
+        XCTAssertEqual(entries.last?.note, 76)
+        XCTAssertEqual(entries.last?.voice, .chinaCymbal)
+        // 오름차순 정렬 확인.
+        let notes = entries.map(\.note)
+        XCTAssertEqual(notes, notes.sorted())
+    }
+
     func testCustomMap() {
         // 원하는 대로 배치를 바꿔 끼울 수 있다.
         let custom = DrumMap([100: .kick, 101: .snare])

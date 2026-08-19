@@ -6,7 +6,7 @@
 //   입력 note → (DrumMap) → DrumVoice.gmNote → 샘플러 발음
 
 /// 하나의 타악기 소리. gmNote는 General MIDI 타악 뱅크에서 이 소리가 배정된 note 번호다.
-public enum DrumVoice: CaseIterable {
+public enum DrumVoice: CaseIterable, Hashable {
     case kick          // 발 베이스(베이스 드럼)
     case snare         // 스네어
     case closedHiHat   // 닫은 하이햇
@@ -60,6 +60,12 @@ public enum DrumVoice: CaseIterable {
     }
 }
 
+/// (입력 건반, 타악기) 한 쌍. GUI 패드 그리드가 `ForEach`로 순회할 수 있도록 구조체로 둔다.
+public struct DrumPadAssignment: Hashable {
+    public let note: UInt8
+    public let voice: DrumVoice
+}
+
 /// 입력 건반 note를 타악기로 잇는 매핑. 사용자가 원하는 대로 배치를 바꿀 수 있다.
 public struct DrumMap {
     /// [입력 note: 타악기]
@@ -72,6 +78,11 @@ public struct DrumMap {
     /// 주어진 입력 note에 배정된 타악기를 돌려준다. 배정 안 된 건반이면 nil.
     public func voice(forKey note: UInt8) -> DrumVoice? {
         mapping[note]
+    }
+
+    /// (입력 건반, 타악기) 전체 목록을 건반 번호 순으로 돌려준다. GUI 패드 그리드에서 쓴다.
+    public var entries: [DrumPadAssignment] {
+        mapping.sorted { $0.key < $1.key }.map { DrumPadAssignment(note: $0.key, voice: $0.value) }
     }
 
     /// 기본 배치. C4(60)부터 흰 건반을 따라 사용자가 요청한 순서로 깐다.

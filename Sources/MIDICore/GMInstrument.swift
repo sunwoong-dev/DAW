@@ -61,3 +61,30 @@ public extension GMInstrument {
     static let xylophone = GMInstrument(name: "Xylophone", program: 13)
     static let timpani = GMInstrument(name: "Timpani", program: 47)
 }
+
+/// 카탈로그를 화면에 그룹으로 나눠 보여주기 위한 묶음. GUI 악기 선택 화면에서 쓴다.
+public struct GMInstrumentGroup {
+    public let name: String
+    public let instruments: [GMInstrument]
+
+    public init(name: String, instruments: [GMInstrument]) {
+        self.name = name
+        self.instruments = instruments
+    }
+}
+
+public extension GMInstrument {
+    /// 로드맵 단계 순서대로 묶은 카탈로그.
+    static let catalog: [GMInstrumentGroup] = [
+        GMInstrumentGroup(name: "피아노", instruments: [.acousticGrandPiano]),
+        GMInstrumentGroup(name: "밴드", instruments: [
+            .nylonGuitar, .steelGuitar, .electricGuitarClean, .electricGuitarDistortion,
+            .electricBass, .drumKit,
+        ]),
+        GMInstrumentGroup(name: "현악", instruments: [.violin, .viola, .cello, .contrabass]),
+        GMInstrumentGroup(name: "관악", instruments: [
+            .trumpet, .frenchHorn, .brassSection, .clarinet, .flute,
+        ]),
+        GMInstrumentGroup(name: "타악(멜로딕)", instruments: [.marimba, .xylophone, .timpani]),
+    ]
+}

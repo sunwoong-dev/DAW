@@ -37,18 +37,26 @@
 
 - `Sources/MIDICore/` — 순수 로직 타깃(Apple 의존 없음, `swift test` 대상):
   `MIDIMessage`(메시지 타입), `parseMIDIMessages`(파서), `noteName`(음이름),
-  `GMInstrument`(GM 악기 카탈로그).
-- `Sources/MidiKeyPrinter/` — 실행 파일: `MIDIListener`(CoreMIDI 입력),
-  `Synth`(AVAudioEngine + Sampler 발음), `main`(배선·출력).
+  `describe`(메시지 → 콘솔/로그 한 줄), `GMInstrument`(GM 악기 카탈로그), `DrumKit`(타악기 배치).
+- `Sources/DAWEngine/` — CLI·GUI가 공유하는 엔진 타깃(CoreMIDI/AVFoundation 의존):
+  `MIDIListener`(CoreMIDI 입력 → MIDIMessage), `Synth`(AVAudioEngine + Sampler 발음,
+  악기/드럼 전환).
+- `Sources/MidiKeyPrinter/` — CLI 실행 파일: `main`만 있음(배선·콘솔 출력).
+- `Sources/MidiKeyPrinterUI/` — GUI 실행 파일(SwiftUI): `MidiKeyPrinterUIApp`(진입점),
+  `AppState`(엔진을 감싼 화면 상태), `ContentView`/`PianoKeyboardView`/
+  `InstrumentPickerView`/`DrumPadView`/`LogView`(화면 구성 요소).
 - `Tests/MIDICoreTests/` — 순수 로직 테스트.
 
 ## 진행 현황
 
-- 1단계(파서 정리: 화음/running status 수정, 순수 분리, 테스트)와
-  2단계(피아노 발음)는 코드 작성 완료. **Mac `swift build`/`swift test`/`swift run`
-  검증은 아직 안 됨.** 실행 확인은 Mac에서 한다.
+- 1단계(파서 정리)와 2단계(피아노 발음)는 **Mac에서 실행 확인 완료**(소리·입력 정상, CLI 기준).
 - 3~6단계는 `GMInstrument` + `Synth.loadInstrument`로 GM program을 바꿔 악기를 교체하는
-  구조로 진행 중. 자세한 내용은 `ROADMAP.md` 참조.
+  구조로 진행 중. 드럼은 소리는 되지만 CLI에서는 진입 트리거가 없었음 — GUI 드럼 킷
+  버튼/패드로 해결.
+- **GUI 착수**: `MidiKeyPrinterUI` 타깃 신설. 시각적 건반, 악기 선택 버튼, 드럼 패드
+  그리드, MIDI 로그 패널까지 코드 작성. **Mac 빌드/실행 미검증** — SwiftUI는 레이아웃을
+  화면으로만 확인할 수 있어 CLI보다 왕복이 잦을 수 있다. 트랙/타임라인/믹서는 미착수.
+  자세한 내용은 `ROADMAP.md`의 "GUI 로드맵" 참조.
 
 ## Git 워크플로
 

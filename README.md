@@ -10,10 +10,11 @@ Windows(VS Code)에서 편집하고, Mac에서 Xcode 또는 터미널로 빌드/
 
 ## 현재 상태
 
-- **1단계** 건반 입력 파싱, **2단계** 피아노 발음, **3단계** 밴드 악기(기타·베이스·드럼)
-  기반까지 코드 작성 완료.
+- **CLI(`MidiKeyPrinter`)**: 1단계(건반 입력 파싱)·2단계(피아노 발음)·3단계(밴드 악기 기반)
+  **Mac에서 실행 확인 완료**(소리·입력 정상).
+- **GUI(`MidiKeyPrinterUI`)**: 시각적 건반, 악기 선택 버튼, 드럼 패드, MIDI 로그 화면
+  코드 작성 완료. **Mac 빌드/실행 미검증.**
 - CoreMIDI/AVFoundation은 Apple 전용이라 **Mac에서만 빌드·실행·테스트할 수 있습니다.**
-  아직 Mac 빌드 검증 전이라 컴파일 에러가 있을 수 있습니다.
 
 ## 집에서 (Mac) 이어서 하기
 
@@ -32,15 +33,22 @@ Windows(VS Code)에서 편집하고, Mac에서 Xcode 또는 터미널로 빌드/
    swift build
    ```
 
-   **3) 실행**
+   **3) CLI 실행 (콘솔)**
    ```bash
-   swift run
+   swift run MidiKeyPrinter
    ```
+
+   **4) GUI 실행 (SwiftUI 창) — 아직 미검증**
+   ```bash
+   swift run MidiKeyPrinterUI
+   ```
+   창이 제대로 안 뜨면 Xcode에서 `MidiKeyPrinterUI` 스킴으로 실행해보세요(Dock 아이콘·
+   권한 처리를 Xcode가 더 안정적으로 해줍니다).
 
    **Xcode에서 실행하려면**
    - Xcode 실행 → File > Open... → 이 폴더 안의 `Package.swift` 선택
-   - 좌상단 스킴이 `MidiKeyPrinter`인지 확인 후 Run (⌘R)
-   - 하단 콘솔(⇧⌘Y로 표시)에서 출력 확인
+   - 좌상단 스킴을 `MidiKeyPrinter`(CLI) 또는 `MidiKeyPrinterUI`(GUI)로 선택 후 Run (⌘R)
+   - CLI는 하단 콘솔(⇧⌘Y로 표시)에서 출력 확인
 
 4. 건반을 누르면 아래처럼 출력되고, 동시에 피아노 소리가 납니다.
    ```
@@ -59,7 +67,11 @@ Windows(VS Code)에서 편집하고, Mac에서 Xcode 또는 터미널로 빌드/
 - **악기 전환** — 키보드의 Program Change 버튼을 누르면 GM 악기(기타·현악·관악 등)로
   라이브 전환. 카탈로그는 [ROADMAP.md](ROADMAP.md) 참고.
 - **드럼 패드 매핑** — 타악 뱅크를 로드하면 건반마다 다른 타악기(킥/스네어/하이햇 등)가
-  나도록 재배치. 단, 지금은 드럼 모드로 들어가는 라이브 트리거가 미정 상태.
+  나도록 재배치. CLI만으로는 드럼 모드로 들어가는 트리거가 없지만, GUI의 Drum Kit
+  버튼/패드 클릭으로 진입할 수 있습니다.
+- **GUI 화면(미검증)** — 눌린 건반이 하이라이트되는 시각적 건반, GM 카탈로그 버튼으로
+  악기 전환, 드럼 패드 그리드, MIDI 메시지 로그 패널. 트랙·타임라인·믹서 같은 본격
+  DAW 기능은 아직 없습니다.
 
 ## 참고
 
@@ -78,15 +90,25 @@ MidiKeyPrinter/
 ├── ROADMAP.md
 ├── Sources/
 │   ├── MIDICore/                 ← 순수 로직 (Apple 의존 없음, swift test 대상)
-│   │   ├── MIDIMessage.swift     ← MIDIMessage enum
-│   │   ├── MIDIParser.swift      ← 바이트 스트림 파서 (running status 포함)
-│   │   ├── NoteName.swift        ← 노트 번호 → 음이름(C4 등)
-│   │   ├── GMInstrument.swift    ← General MIDI 악기 카탈로그
-│   │   └── DrumKit.swift         ← 타악기 종류 + 건반 배치(DrumMap)
-│   └── MidiKeyPrinter/           ← 실행 파일
-│       ├── MIDIListener.swift    ← CoreMIDI 입력 → MIDIMessage
-│       ├── Synth.swift           ← AVAudioEngine + Sampler 발음, 악기/드럼 전환
-│       └── main.swift            ← 배선(listener → 출력 + synth)
+│   │   ├── MIDIMessage.swift          ← MIDIMessage enum
+│   │   ├── MIDIParser.swift           ← 바이트 스트림 파서 (running status 포함)
+│   │   ├── MIDIMessageDescription.swift ← 메시지 → 콘솔/로그 한 줄
+│   │   ├── NoteName.swift             ← 노트 번호 → 음이름(C4 등)
+│   │   ├── GMInstrument.swift         ← General MIDI 악기 카탈로그
+│   │   └── DrumKit.swift              ← 타악기 종류 + 건반 배치(DrumMap)
+│   ├── DAWEngine/                 ← CLI·GUI가 공유하는 엔진 (CoreMIDI/AVFoundation)
+│   │   ├── MIDIListener.swift    ← CoreMIDI 입력 → MIDIMessage
+│   │   └── Synth.swift           ← AVAudioEngine + Sampler 발음, 악기/드럼 전환
+│   ├── MidiKeyPrinter/            ← CLI 실행 파일
+│   │   └── main.swift            ← 배선(listener → 콘솔 출력 + synth)
+│   └── MidiKeyPrinterUI/          ← GUI 실행 파일(SwiftUI, 미검증)
+│       ├── MidiKeyPrinterUIApp.swift ← 진입점
+│       ├── AppState.swift            ← 엔진을 감싼 화면 상태
+│       ├── ContentView.swift         ← 메인 창 레이아웃
+│       ├── PianoKeyboardView.swift   ← 시각적 건반
+│       ├── InstrumentPickerView.swift ← 악기 선택 버튼
+│       ├── DrumPadView.swift         ← 드럼 패드 그리드
+│       └── LogView.swift             ← MIDI 로그 패널
 └── Tests/
     └── MIDICoreTests/            ← 순수 로직 단위 테스트
 ```

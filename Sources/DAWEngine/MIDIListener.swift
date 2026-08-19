@@ -8,14 +8,21 @@ import MIDICore
 /// 이 타입은 CoreMIDI 입력만 담당한다. 받은 메시지를 화면에 출력할지,
 /// 소리로 낼지는 바깥에서 `onMessages` 클로저를 붙여 정한다.
 /// (출력·신디를 갈아끼우기 쉽게 입력과 처리를 분리한다.)
-final class MIDIListener {
+///
+/// CLI(`MidiKeyPrinter`)와 GUI(`MidiKeyPrinterUI`)가 이 타입을 공유해서 쓴다.
+///
+/// - Note: `onMessages`는 CoreMIDI의 내부 콜백 스레드에서 호출된다(메인 스레드 아님).
+///   화면(SwiftUI)을 갱신할 때는 받는 쪽에서 메인 스레드로 넘겨야 한다.
+public final class MIDIListener {
     private var client = MIDIClientRef()
     private var inputPort = MIDIPortRef()
 
     /// 해석된 메시지가 도착할 때마다 호출된다. 한 패킷에서 여러 개가 나올 수 있다.
-    var onMessages: (([MIDIMessage]) -> Void)?
+    public var onMessages: (([MIDIMessage]) -> Void)?
+    /// 연결된 MIDI 입력 장치 이름들. GUI에서 상태 표시용으로 쓴다.
+    public private(set) var connectedDeviceNames: [String] = []
 
-    init() {
+    public init() {
         setupMIDI()
     }
 
@@ -64,6 +71,7 @@ final class MIDIListener {
 
             let connectStatus = MIDIPortConnectSource(inputPort, source, nil)
             if connectStatus == noErr {
+                connectedDeviceNames.append(deviceName)
                 print("MIDI 입력 연결됨: \(deviceName)")
             } else {
                 print("MIDI 입력 연결 실패 (\(deviceName)): \(connectStatus)")
