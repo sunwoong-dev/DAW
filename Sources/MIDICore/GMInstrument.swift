@@ -1,8 +1,13 @@
 // General MIDI(GM) 악기 정의.
 //
 // GM은 program 번호 0~127에 표준 악기를 배정한 규격이다. macOS 내장 사운드뱅크가
-// 이 GM을 따르므로, program 번호만 바꾸면 같은 사운드뱅크에서 피아노·기타·현악·관악
-// 등 다른 악기 소리를 낼 수 있다. (로드맵 3~6단계가 대부분 여기서 해결된다.)
+// 이 GM을 따르므로, program 번호만 바꾸면 같은 사운드뱅크에서 피아노·기타·베이스
+// 등 다른 악기 소리를 낼 수 있다.
+//
+// 카탈로그는 실제로 쓸 악기(피아노/기타/베이스/드럼)로만 좁혀뒀다. macOS 내장
+// 사운드뱅크는 피아노 말고는 음질이 떨어져서, 기타·베이스는 `EffectsChain`(AU 이펙트
+// 플러그인 체인)으로 음색을 보완하는 쪽으로 방향을 잡았다 — 바이올린·트럼펫·마림바 등
+// 다른 GM 악기는 로드맵에서 뺐다.
 //
 // 타악기 세트(드럼 킷)는 멜로딕 악기와 달리 별도의 타악 뱅크에 있고,
 // 건반마다 다른 타악기 소리가 배정된다(피치가 아니라 소리 종류).
@@ -42,24 +47,6 @@ public extension GMInstrument {
     static let electricBass = GMInstrument(name: "Electric Bass (finger)", program: 33)
     /// 드럼 킷: 타악 뱅크. 건반마다 다른 타악기(킥/스네어/하이햇 등)가 난다.
     static let drumKit = GMInstrument(name: "Drum Kit", program: 0, usesPercussionBank: true)
-
-    // 4단계: 클래식 현악
-    static let violin = GMInstrument(name: "Violin", program: 40)
-    static let viola = GMInstrument(name: "Viola", program: 41)
-    static let cello = GMInstrument(name: "Cello", program: 42)
-    static let contrabass = GMInstrument(name: "Contrabass", program: 43)
-
-    // 5단계: 관악
-    static let trumpet = GMInstrument(name: "Trumpet", program: 56)
-    static let frenchHorn = GMInstrument(name: "French Horn", program: 60)
-    static let brassSection = GMInstrument(name: "Brass Section", program: 61)
-    static let clarinet = GMInstrument(name: "Clarinet", program: 71)
-    static let flute = GMInstrument(name: "Flute", program: 73)
-
-    // 6단계: 그 외 타악 (피치가 있는 멜로딕 타악)
-    static let marimba = GMInstrument(name: "Marimba", program: 12)
-    static let xylophone = GMInstrument(name: "Xylophone", program: 13)
-    static let timpani = GMInstrument(name: "Timpani", program: 47)
 }
 
 /// 카탈로그를 화면에 그룹으로 나눠 보여주기 위한 묶음. GUI 악기 선택 화면에서 쓴다.
@@ -81,10 +68,5 @@ public extension GMInstrument {
             .nylonGuitar, .steelGuitar, .electricGuitarClean, .electricGuitarDistortion,
             .electricBass, .drumKit,
         ]),
-        GMInstrumentGroup(name: "현악", instruments: [.violin, .viola, .cello, .contrabass]),
-        GMInstrumentGroup(name: "관악", instruments: [
-            .trumpet, .frenchHorn, .brassSection, .clarinet, .flute,
-        ]),
-        GMInstrumentGroup(name: "타악(멜로딕)", instruments: [.marimba, .xylophone, .timpani]),
     ]
 }

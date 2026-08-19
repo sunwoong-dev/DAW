@@ -7,19 +7,16 @@ final class GMInstrumentTests: XCTestCase {
         // General MIDI 표준 program 번호 확인.
         XCTAssertEqual(GMInstrument.acousticGrandPiano.program, 0)
         XCTAssertEqual(GMInstrument.nylonGuitar.program, 24)
+        XCTAssertEqual(GMInstrument.steelGuitar.program, 25)
+        XCTAssertEqual(GMInstrument.electricGuitarClean.program, 27)
+        XCTAssertEqual(GMInstrument.electricGuitarDistortion.program, 30)
         XCTAssertEqual(GMInstrument.electricBass.program, 33)
-        XCTAssertEqual(GMInstrument.violin.program, 40)
-        XCTAssertEqual(GMInstrument.cello.program, 42)
-        XCTAssertEqual(GMInstrument.trumpet.program, 56)
-        XCTAssertEqual(GMInstrument.flute.program, 73)
-        XCTAssertEqual(GMInstrument.marimba.program, 12)
-        XCTAssertEqual(GMInstrument.timpani.program, 47)
     }
 
     func testMelodicPresetsAreNotPercussion() {
         XCTAssertFalse(GMInstrument.acousticGrandPiano.usesPercussionBank)
-        XCTAssertFalse(GMInstrument.violin.usesPercussionBank)
-        XCTAssertFalse(GMInstrument.marimba.usesPercussionBank)
+        XCTAssertFalse(GMInstrument.electricGuitarDistortion.usesPercussionBank)
+        XCTAssertFalse(GMInstrument.electricBass.usesPercussionBank)
     }
 
     func testDrumKitUsesPercussionBank() {
@@ -27,12 +24,12 @@ final class GMInstrumentTests: XCTestCase {
     }
 
     func testCatalogGroupsCoverAllPresets() {
-        // 카탈로그는 GUI 악기 선택 화면에서 쓰는 전체 목록이다. 그룹이 비어있으면 안 된다.
-        XCTAssertEqual(GMInstrument.catalog.count, 5)
+        // 카탈로그는 GUI 악기 선택 화면에서 쓰는 전체 목록이다(피아노/기타/베이스/드럼으로 좁혀둠).
+        XCTAssertEqual(GMInstrument.catalog.count, 2)
         let allInstruments = GMInstrument.catalog.flatMap(\.instruments)
         XCTAssertTrue(allInstruments.contains(.acousticGrandPiano))
         XCTAssertTrue(allInstruments.contains(.drumKit))
-        XCTAssertTrue(allInstruments.contains(.timpani))
+        XCTAssertTrue(allInstruments.contains(.electricGuitarDistortion))
     }
 
     func testArbitraryProgramInit() {

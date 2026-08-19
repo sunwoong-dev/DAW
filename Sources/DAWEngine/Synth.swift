@@ -13,16 +13,6 @@ public final class Synth {
     private let engine = AVAudioEngine()
     private let sampler = AVAudioUnitSampler()
 
-    /// macOS에 기본 포함된 General MIDI 사운드뱅크(.dls) 경로.
-    /// 오래전부터 이 위치에 있었지만 OS 구성에 따라 없을 수도 있어, 없으면 기본 사인음으로 대체한다.
-    private static let systemSoundBankPath =
-        "/System/Library/Components/CoreAudio.component/Contents/Resources/gs_instruments.dls"
-
-    // 뱅크 번호. (AudioToolbox의 kAUSampler_* 상수 값과 동일)
-    // 멜로딕 악기와 타악(드럼) 악기는 서로 다른 뱅크에서 로드한다.
-    private static let melodicBankMSB: UInt8 = 0x79     // kAUSampler_DefaultMelodicBankMSB
-    private static let percussionBankMSB: UInt8 = 0x78  // kAUSampler_DefaultPercussionBankMSB
-    private static let defaultBankLSB: UInt8 = 0x00
     /// 마우스로 드럼 패드를 클릭했을 때 자동으로 떼주는 시간(초). 실제 건반은 noteOff로 뗀다.
     private static let padTriggerDuration: TimeInterval = 0.3
 
@@ -33,35 +23,57 @@ public final class Synth {
     /// 입력 건반 → 타악기 배치. 원하는 대로 바꿔 끼울 수 있다.
     public var drumMap = DrumMap.standard
 
+    /// 악기별(program+뱅크) 이펙트 체인. 기타에는 디스토션, 베이스에는 컴프레서처럼
+    /// 서로 다른 세팅을 유지하기 위해 악기마다 따로 둔다. 그래프에는 항상 현재 악기의
+    /// 체인 하나만 실제로 연결된다 — 자세한 이유는 `EffectsChain` 문서 참고.
+    private var effectsChains: [String: EffectsChain] = [:]
+    private var activeEffectsChain: EffectsChain?
+
     public init() {
         engine.attach(sampler)
-        engine.connect(sampler, to: engine.mainMixerNode, format: nil)
         loadInstrument(.acousticGrandPiano) // 기본 음색: 피아노
         startEngine()
     }
 
     /// 내장 사운드뱅크에서 주어진 GM 악기를 로드한다. 실패해도 앱은 계속 돌아간다(기본 음색).
-    /// program 번호만 바꾸면 같은 사운드뱅크로 기타·현악·관악 등 다른 악기를 낼 수 있다.
+    /// program 번호만 바꾸면 같은 사운드뱅크로 기타·베이스 등 다른 악기를 낼 수 있다.
     public func loadInstrument(_ instrument: GMInstrument) {
-        let url = URL(fileURLWithPath: Self.systemSoundBankPath)
-        guard FileManager.default.fileExists(atPath: url.path) else {
-            print("내장 사운드뱅크를 찾지 못했습니다. 기본 음색으로 소리를 냅니다: \(url.path)")
+        guard GMSoundBank.isAvailable else {
+            print("내장 사운드뱅크를 찾지 못했습니다. 기본 음색으로 소리를 냅니다: \(GMSoundBank.systemPath)")
             return
         }
-        let bankMSB = instrument.usesPercussionBank ? Self.percussionBankMSB : Self.melodicBankMSB
         do {
-            try sampler.loadSoundBankInstrument(
-                at: url,
-                program: instrument.program,
-                bankMSB: bankMSB,
-                bankLSB: Self.defaultBankLSB
-            )
+            try GMSoundBank.load(instrument, into: sampler)
             currentInstrument = instrument
             isDrumMode = instrument.usesPercussionBank
+            activateEffectsChain(for: instrument)
             print("악기 로드: \(instrument.name)")
         } catch {
             print("악기 로드 실패(\(instrument.name)), 기본 음색으로 대체: \(error)")
         }
+    }
+
+    /// 인스트루먼트에 딸린 이펙트 체인을 돌려준다. 없으면 새로 만들어 등록한다(그래프 연결은 안 함).
+    /// GUI의 이펙트 랙 화면이 현재 악기의 체인을 얻어와 플러그인을 추가/삭제할 때 쓴다.
+    public func effectsChain(for instrument: GMInstrument) -> EffectsChain {
+        let key = Self.chainKey(for: instrument)
+        if let existing = effectsChains[key] { return existing }
+        let chain = EffectsChain(engine: engine, source: sampler, destination: engine.mainMixerNode)
+        effectsChains[key] = chain
+        return chain
+    }
+
+    /// 이전 악기의 체인은 끊고(세팅은 보존), 새 악기의 체인을 그래프에 연결한다.
+    private func activateEffectsChain(for instrument: GMInstrument) {
+        let chain = effectsChain(for: instrument)
+        guard chain !== activeEffectsChain else { return }
+        activeEffectsChain?.deactivate()
+        chain.activate()
+        activeEffectsChain = chain
+    }
+
+    private static func chainKey(for instrument: GMInstrument) -> String {
+        "\(instrument.program)-\(instrument.usesPercussionBank)"
     }
 
     private func startEngine() {

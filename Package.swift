@@ -36,7 +36,9 @@ let package = Package(
             dependencies: ["MIDICore", "DAWEngine"],
             path: "Sources/MidiKeyPrinterUI",
             linkerSettings: [
-                .linkedFramework("SwiftUI")
+                .linkedFramework("SwiftUI"),
+                .linkedFramework("AVFoundation"),
+                .linkedFramework("AppKit")
             ]
         ),
         // 순수 파서 검증용 테스트. CoreMIDI 없이 이 타깃만 빌드·실행된다.
