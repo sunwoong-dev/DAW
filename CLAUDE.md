@@ -7,6 +7,15 @@
 - 마스터 키보드 MIDI 입력을 받아 소리를 내는 나만의 미니 DAW/샘플러.
 - 최종 목표와 단계별 계획은 `ROADMAP.md` 참조. 현재 1단계(건반 입력을 터미널에 출력).
 - GitHub: https://github.com/sunwoong-dev/DAW.git
+- **프로젝트 이름은 "DAW"다.** 로컬 폴더명(`MidiKeyPrinter`)은 코드 저장소일 뿐, Obsidian
+  노트·frontmatter의 `project` 값·태그는 항상 `DAW`로 쓴다.
+
+## 커밋/푸시 후 Obsidian 노트 작성
+
+- 커밋·푸시 후 활동/코딩 로그 노트는 `C:\Users\A\Obsidian Vault\Projects\DAW\04_활동로그\코딩로그\`
+  에 작성한다. `Projects\MidiKeyPrinter\` 폴더는 만들지 않는다(과거 실수로 갈라졌다가 병합됨).
+- frontmatter: `project: DAW`, 태그는 `["#project/DAW", ...]` 형식.
+- 새 노트를 만들면 `DAW 코딩로그.md`와(단계 완료 시) `00_개요.md`의 목록에도 링크를 추가한다.
 
 ## 개발 환경
 
